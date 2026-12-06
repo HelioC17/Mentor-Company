@@ -1,110 +1,52 @@
+// ==========================================================
+// MENTOR COMPANY — main.js (shared across every page)
+// ==========================================================
 
-// scrollIndicator
-
-  const indicator = document.getElementById("scrollIndicator");
-
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 50) {
-      indicator.classList.add("hidden");
-    } else {
-      indicator.classList.remove("hidden");
-    }
-  });
-
-
-
-
-// Para contar o numero de resultados já alcançados
-
-document.addEventListener("DOMContentLoaded", () => {
-
-  const counters = document.querySelectorAll(".contador");
-  const section = document.getElementById("resultados");
-
-  function animateCounters() {
-    counters.forEach(counter => {
-      const target = +counter.dataset.value;
-      const duration = 2000;
-      let startTime = null;
-
-      function update(timestamp) {
-        if (!startTime) startTime = timestamp;
-        const progress = Math.min((timestamp - startTime) / duration, 1);
-        const value = Math.floor(progress * target);
-
-        counter.textContent = "+" + value;
-
-        if (progress < 1) {
-          requestAnimationFrame(update);
-        } else {
-          counter.textContent = "+" + target;
-
-          // ativa o efeito de zoom no final
-          counter.classList.add("zoom-final");
-
-          // remove a classe depois da animação (para poder repetir)
-          setTimeout(() => {
-            counter.classList.remove("zoom-final");
-          }, 400);
-        }
-      }
-
-      requestAnimationFrame(update);
-    });
+// Mobile menu toggle
+const mb = document.getElementById('mb');
+const nv = document.getElementById('nv');
+mb.addEventListener('click', () => {
+  const open = nv.classList.toggle('open');
+  mb.setAttribute('aria-expanded', open);
+});
+nv.addEventListener('click', (e) => {
+  if (e.target.tagName === 'A') {
+    nv.classList.remove('open');
+    mb.setAttribute('aria-expanded', false);
   }
-
-  function resetCounters() {
-    counters.forEach(counter => {
-      counter.textContent = "+0";
-    });
-  }
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        resetCounters();
-        animateCounters();
-      }
-    });
-  }, { threshold: 0.5 });
-
-  observer.observe(section);
-
 });
 
+// Header: transparent at the top (merges with the page), floating card once scrolled
+const header = document.querySelector('header');
+const setHeaderState = () => header.classList.toggle('scrolled', scrollY > 40);
+setHeaderState();
+addEventListener('scroll', setHeaderState, { passive: true });
 
-// Para conectar ao google excell - para receber os formularios
+// Progress line under the header, based on scroll position
+addEventListener('scroll', () => {
+  const sp = scrollY / Math.max(1, document.body.scrollHeight - innerHeight);
+  header.style.setProperty('--sp', sp);
+}, { passive: true });
 
-
-const endpoint = "https://script.google.com/macros/s/AKfycbw9fpiw5p2Z7haTCP_WWN12a4ubiAyNL06ayrTSZ-TMiO1vWqPX_HqIwQwnu_0xITnWLA/exec";
-
-const form = document.getElementById("form-consulta");
-
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-
-  const formData = new FormData(form);
-
-  const data = {
-    nome_completo: formData.get("nome_completo"),
-    numero: formData.get("numero"),
-    email: formData.get("email"),
-    tipo_de_servico: formData.get("tipo_de_servico"),
-    mensagem: formData.get("mensagem")
-  };
-
-  fetch(endpoint, {
-    method: "POST",
-    mode: "no-cors",   // 🔑 isto resolve o CORS
-    body: JSON.stringify(data)
-  });
-
-  const msgDiv = document.getElementById("form-msg");
-msgDiv.style.display = "block";
-msgDiv.textContent = "Obrigado! Recebemos a sua solicitação. Entraremos em contacto brevemente.";
-
-  form.reset();
+// Click feedback: ripple inside interactive elements + small burst at the cursor
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target.closest('.btn,.sc,.cl li,.crs-card,.modal-close,#mb');
+  if (t) {
+    const r = t.getBoundingClientRect();
+    const z = Math.max(r.width, r.height) * 2.2;
+    const ripple = document.createElement('span');
+    ripple.className = 'rp';
+    ripple.style.cssText = `width:${z}px;height:${z}px;left:${e.clientX - r.left - z / 2}px;top:${e.clientY - r.top - z / 2}px`;
+    t.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 700);
+  }
 });
 
-
-//
+// Spotlight effect that follows the cursor on service / course cards
+document.querySelectorAll('.sc').forEach((card) => {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', e.clientX - r.left + 'px');
+    card.style.setProperty('--my', e.clientY - r.top + 'px');
+  });
+});
